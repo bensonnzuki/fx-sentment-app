@@ -295,7 +295,7 @@ setInterval(() => load(false), 60000);
       </div>
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;">
         <div style="font-size:12px;color:#475569;text-align:center;">Range used</div>
-        <div style="position:relative;width:16px;height:280px;background:#e2e8f0;border-radius:999px;margin:8px 0;">
+        <div id="mRangeTrack" style="position:relative;width:16px;height:240px;background:#e2e8f0;border-radius:999px;margin:4px 0;">
           <div id="mRangeFill" style="position:absolute;bottom:0;left:0;right:0;height:0%;background:#ea580c;border-radius:999px;transition:height .3s;"></div>
           <div id="mRangeBadge" style="position:absolute;left:50%;transform:translate(-50%,50%);bottom:0%;background:#ea580c;color:#fff;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap;">0%</div>
         </div>
@@ -354,6 +354,18 @@ async function openRsiModal(pair) {
   }
   renderRsiChart();
 }
+
+function syncRangeHeight() {
+  const cvs = document.getElementById("rsiCanvas");
+  const track = document.getElementById("mRangeTrack");
+  if (!cvs || !track) return;
+  const h = cvs.getBoundingClientRect().height;
+  if (h > 40) {
+    track.style.height = Math.round(h - 16) + "px";
+  }
+}
+window.addEventListener("resize", syncRangeHeight);
+
 function renderRsiChart() {
   const item = RSI_CACHE?.[ACTIVE_PAIR];
   if (!item) return;
@@ -386,6 +398,7 @@ function renderRsiChart() {
   document.getElementById("mRngPips").textContent = (item.range_pips !== null && item.range_pips !== undefined) ? `${Number(item.range_pips).toFixed(1)} pips` : "--";
   document.getElementById("mRngPct").textContent = `${pct.toFixed(1)}%`;
   const cvs = document.getElementById("rsiCanvas"), ctx = cvs.getContext("2d");
+  requestAnimationFrame(syncRangeHeight);
   const W = cvs.width, H = cvs.height, padL = 32, padR = 10, padT = 8, padB = 24;
   const plotW = W - padL - padR, plotH = H - padT - padB;
   ctx.clearRect(0, 0, W, H);
