@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
 <title>SessionEdge</title>
 <style>
   body { margin:0; font-family:-apple-system,BlinkMacSystemFont,sans-serif; background:#0f172a; color:#f8fafc; }
@@ -348,6 +348,7 @@ async function openRsiModal(pair) {
   ACTIVE_PAIR = pair;
   document.getElementById("mPairTitle").textContent = pair;
   document.getElementById("rsiModal").style.display = "block";
+  RSI_ZOOM = 1; RSI_PAN = 0; const zl = document.getElementById("mZoomLbl"); if (zl) zl.textContent = "1.0x";
   if (!RSI_CACHE) {
     const res = await fetch("rsi_history.json?t=" + Date.now());
     RSI_CACHE = await res.json();
@@ -365,6 +366,70 @@ function syncRangeHeight() {
   }
 }
 window.addEventListener("resize", syncRangeHeight);
+
+
+let RSI_ZOOM = 1;
+let RSI_PAN = 0; // 0 = latest right edge, positive = shifted left into history
+
+function setRsiZoom(nextZoom) {
+  RSI_ZOOM = Math.max(1, Math.min(8, Number(nextZoom.toFixed(2))));
+  if (RSI_ZOOM === 1) RSI_PAN = 0;
+  const lbl = document.getElementById("mZoomLbl");
+  if (lbl) lbl.textContent = RSI_ZOOM.toFixed(1) + "x";
+  renderRsiChart();
+}
+
+(function bindRsiZoomControls() {
+  const zin = document.getElementById("mZoomIn");
+  const zout = document.getElementById("mZoomOut");
+  const zrst = document.getElementById("mZoomReset");
+  const cvs = document.getElementById("rsiCanvas");
+  if (zin) zin.onclick = () => setRsiZoom(RSI_ZOOM * 1.4);
+  if (zout) zout.onclick = () => setRsiZoom(RSI_ZOOM / 1.4);
+  if (zrst) zrst.onclick = () => { RSI_PAN = 0; setRsiZoom(1); };
+  if (cvs) {
+    cvs.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      setRsiZoom(e.deltaY < 0 ? RSI_ZOOM * 1.25 : RSI_ZOOM / 1.25);
+    }, { passive: false });
+
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+    let dragStartX = null;
+    let dragStartPan = 0;
+
+    cvs.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy);
+        pinchStartZoom = RSI_ZOOM;
+      } else if (e.touches.length === 1 && RSI_ZOOM > 1) {
+        dragStartX = e.touches[0].clientX;
+        dragStartPan = RSI_PAN;
+      }
+    }, { passive: true });
+
+    cvs.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        e.preventDefault();
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        setRsiZoom(pinchStartZoom * (dist / pinchStartDist));
+      } else if (e.touches.length === 1 && dragStartX !== null && RSI_ZOOM > 1) {
+        const deltaRatio = (e.touches[0].clientX - dragStartX) / Math.max(1, cvs.clientWidth);
+        RSI_PAN = Math.max(0, Math.min(1 - (1 / RSI_ZOOM), dragStartPan + deltaRatio));
+        renderRsiChart();
+      }
+    }, { passive: false });
+
+    cvs.addEventListener("touchend", () => {
+      pinchStartDist = 0;
+      dragStartX = null;
+    });
+  }
+})();
 
 function renderRsiChart() {
   const item = RSI_CACHE?.[ACTIVE_PAIR];
