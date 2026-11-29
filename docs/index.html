@@ -382,8 +382,8 @@ function renderRsiChart() {
   document.getElementById("mRangeBadge").style.bottom = fillPct + "%";
   document.getElementById("mRangeBadge").style.background = barColor;
   document.getElementById("mRangeBadge").textContent = pct.toFixed(1) + "%";
-  document.getElementById("mAtrPips").textContent = item.atr_pips ? `${item.atr_pips} pips` : "--";
-  document.getElementById("mRngPips").textContent = item.range_pips ? `${item.range_pips} pips` : "--";
+  document.getElementById("mAtrPips").textContent = (item.atr_pips !== null && item.atr_pips !== undefined) ? `${Number(item.atr_pips).toFixed(1)} pips` : "--";
+  document.getElementById("mRngPips").textContent = (item.range_pips !== null && item.range_pips !== undefined) ? `${Number(item.range_pips).toFixed(1)} pips` : "--";
   document.getElementById("mRngPct").textContent = `${pct.toFixed(1)}%`;
   const cvs = document.getElementById("rsiCanvas"), ctx = cvs.getContext("2d");
   const W = cvs.width, H = cvs.height, padL = 32, padR = 10, padT = 8, padB = 24;
