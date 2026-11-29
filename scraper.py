@@ -621,6 +621,82 @@ def update_rsi_extremes(r15_data, now_eat):
         pass
     return results
 
+
+RSI_HISTORY_PATH = "docs/rsi_history.json"
+
+def _wilder_series(close, period=14):
+    if close is None or len(close) < period + 1:
+        return pd.Series(dtype=float)
+    d = close.diff()
+    ag = d.clip(lower=0).ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+    al = (-d.clip(upper=0)).ewm(alpha=1 / period, min_periods=period, adjust=False).mean()
+    return (100 - (100 / (1 + ag / al))).dropna().round(1)
+
+def export_rsi_history(pairs, rng_data):
+    tickers = [YF_MAP.get(p, f"{p}=X") for p in pairs]
+    now_utc = datetime.now(timezone.utc)
+    df_15 = yf.download(tickers, period="60d", interval="15m", group_by="ticker",
+                        progress=False, threads=True, auto_adjust=False)
+    df_1h = yf.download(tickers, period="120d", interval="1h", group_by="ticker",
+                        progress=False, threads=True, auto_adjust=False)
+    out = {}
+    for p, t in zip(pairs, tickers):
+        try:
+            c15 = df_15[t]["Close"].dropna()
+            c15.index = c15.index.tz_convert("UTC") if c15.index.tzinfo else c15.index.tz_localize("UTC")
+            if not c15.empty and c15.index[-1] + timedelta(minutes=15) > now_utc:
+                c15 = c15.iloc[:-1]
+            r15_s = _wilder_series(c15)
+
+            c1 = df_1h[t]["Close"].dropna()
+            c1.index = c1.index.tz_convert("UTC") if c1.index.tzinfo else c1.index.tz_localize("UTC")
+            if not c1.empty and c1.index[-1] + timedelta(hours=1) > now_utc:
+                c1 = c1.iloc[:-1]
+            r1_s = _wilder_series(c1)
+
+            c4 = c1.resample("4h").last().dropna()
+            if not c4.empty and c4.index[-1] + timedelta(hours=4) > now_utc:
+                c4 = c4.iloc[:-1]
+            r4_s = _wilder_series(c4)
+
+            def to_pts(series, fmt):
+                return [
+                    {"t": ts.astimezone(TZ).strftime(fmt), "ts": int(ts.timestamp()), "v": float(val)}
+                    for ts, val in series.items()
+                ]
+
+            d15 = r15_s.tz_convert(TZ).resample("1D").last().dropna()
+            d1 = r1_s.tz_convert(TZ).resample("1D").last().dropna()
+            d4 = r4_s.tz_convert(TZ).resample("1D").last().dropna()
+
+            atr_pips = rng_data.get(p, {}).get("atr_pips")
+            range_used = rng_data.get(p, {}).get("range_used")
+            range_pips = round((atr_pips * range_used / 100.0), 1) if (atr_pips and range_used is not None) else None
+
+            out[p] = {
+                "intraday": {
+                    "m15": to_pts(r15_s.iloc[-200:], "%H:%M"),
+                    "h1": to_pts(r1_s.iloc[-200:], "%H:%M"),
+                    "h4": to_pts(r4_s.iloc[-200:], "%H:%M"),
+                },
+                "daily": {
+                    "m15": [{"t": idx.strftime("%d %b"), "v": float(v)} for idx, v in d15.iloc[-100:].items()],
+                    "h1": [{"t": idx.strftime("%d %b"), "v": float(v)} for idx, v in d1.iloc[-100:].items()],
+                    "h4": [{"t": idx.strftime("%d %b"), "v": float(v)} for idx, v in d4.iloc[-100:].items()],
+                },
+                "atr_pips": atr_pips,
+                "range_pips": range_pips,
+                "range_used": range_used,
+            }
+        except Exception as e:
+            print(f"RSI history export warning ({p}): {e}")
+    os.makedirs(os.path.dirname(RSI_HISTORY_PATH), exist_ok=True)
+    tmp = RSI_HISTORY_PATH + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(out, fh)
+    os.replace(tmp, RSI_HISTORY_PATH)
+    print(f"Saved {RSI_HISTORY_PATH} for {len(out)} pairs")
+
 def main():
     sent, meta = fetch_sentiment(ALL_PAIRS)
     if not sent:
@@ -714,6 +790,7 @@ def main():
         reason = "data changed" if any_changed else f"heartbeat ({minutes_since:.0f} min)" if minutes_since else "first run"
         print(f"Saved {JSON_PATH}: {stamp} ({reason}) | sentiment_changed={sentiment_changed} | since={since}")
         update_excel(now_naive, rows, sentiment_changed)
+        export_rsi_history(ALL_PAIRS, rng)
     else:
         print(f"No change since {prev.get('updated')} - latest.json and Excel left as they are")
 
