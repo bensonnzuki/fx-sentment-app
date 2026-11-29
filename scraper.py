@@ -259,7 +259,11 @@ def fetch_range_used(pairs):
                 d = df[t][["High", "Low", "Close"]].dropna()
                 if len(d) < 16:
                     continue
-                today, past = d.iloc[-1], d.iloc[:-1]           # last row = today's candle so far
+                # If today's bar is a flat Sunday/holiday placeholder (High == Low), use last completed trading day
+                if len(d) >= 17 and float(d.iloc[-1]["High"] - d.iloc[-1]["Low"]) == 0.0:
+                    today, past = d.iloc[-2], d.iloc[:-2]
+                else:
+                    today, past = d.iloc[-1], d.iloc[:-1]
                 prev_close = past["Close"].shift(1)
                 tr = pd.concat([past["High"] - past["Low"],
                                 (past["High"] - prev_close).abs(),
