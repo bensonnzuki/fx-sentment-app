@@ -1,10 +1,10 @@
 {
-  "updated": "2026-11-30 07:15 EAT",
+  "updated": "2026-11-30 07:20 EAT",
   "fingerprint": {
     "source": "jina",
     "data_hash": "7cec7d6a875f",
     "diag": "direct:status=403,len=6307,added=0 | browser:status=ok,len=6057,added=0 | jina:status=200,len=82751,added=30",
-    "sentiment_changed": true,
+    "sentiment_changed": false,
     "sentiment_since": "2026-11-30 07:15 EAT"
   },
   "pairs": [
@@ -895,7 +895,7 @@
       "session": "COMMODITIES \u2022 LONDON \u2022 LONDON-NY \u2022 NEW YORK",
       "rsi_4h": 63.1,
       "rsi_1h": 71.1,
-      "rsi_15m": 60.8,
+      "rsi_15m": 62.0,
       "ob_time": "-",
       "os_time": "-",
       "price_action": "-",
@@ -927,10 +927,10 @@
       "session": "COMMODITIES \u2022 LONDON \u2022 LONDON-NY \u2022 NEW YORK",
       "rsi_4h": 62.6,
       "rsi_1h": 69.1,
-      "rsi_15m": 71.7,
+      "rsi_15m": 70.9,
       "ob_time": "06:50 EAT (91.74)",
       "os_time": "-",
-      "price_action": "Buy 1 pips in continuation",
+      "price_action": "Buy continued for 14 pips and reversed",
       "range_used": 38,
       "atr_pips": 4.4,
       "net_sale": 0.0,
@@ -959,7 +959,7 @@
       "session": "COMMODITIES \u2022 LONDON \u2022 LONDON-NY \u2022 NEW YORK",
       "rsi_4h": 57.6,
       "rsi_1h": 60.5,
-      "rsi_15m": 62.4,
+      "rsi_15m": 64.5,
       "ob_time": "-",
       "os_time": "-",
       "price_action": "-",
